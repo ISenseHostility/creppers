@@ -1,0 +1,27 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Creppers: logo</title>
+<link rel="stylesheet" href="lib/base.css">
+<script src="lib/pixel.js"></script>
+<style>
+  #art { display: flex; align-items: center; gap: 40px; padding: 16px 24px 28px 16px; }
+  .wordmark { font-size: 200px; --o: 10px; margin-top: -14px; }
+  /* Closes the hairlines the outline leaves inside the letters at this size */
+  .wordmark .back { filter: drop-shadow(0 4px 0 var(--ink)) drop-shadow(4px 0 0 var(--ink)); }
+</style>
+</head>
+<body>
+<div id="art">
+  <div id="icon"></div>
+  <div class="wordmark">
+    <span class="back">Creppers</span>
+    <span class="front"><i class="green">Cre</i><i class="fuse">p</i><i class="green">pers</i></span>
+  </div>
+</div>
+<script>
+  PX.load().then(() => PX.show(32, 32, 8, (c) => c.drawImage(PX.icon(PX.clock.at), 0, 0), 24, document.getElementById('icon')));
+</script>
+</body>
+</html>

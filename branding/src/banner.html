@@ -1,0 +1,118 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Creppers: banner</title>
+<link rel="stylesheet" href="lib/base.css">
+<script src="lib/pixel.js"></script>
+<style>
+  #art { width: 1600px; height: 512px; }
+  .title { position: absolute; left: 528px; top: 26px; }
+  .wordmark { font-size: 208px; --o: 8px; }
+  .wordmark .swap { display: inline-block; }
+  .tagline {
+    position: absolute; left: 536px; top: 246px;
+    font: 500 34px/1.3 'Pixelify Sans', sans-serif;
+    color: var(--cream);
+    text-shadow: 0 4px 0 var(--ink), 4px 0 0 var(--ink), -4px 0 0 var(--ink), 0 -4px 0 var(--ink), 4px 4px 0 var(--ink), -4px 4px 0 var(--ink);
+  }
+  .tagline b { color: var(--gold-light); font-weight: 500; }
+  .chips { position: absolute; left: 536px; top: 354px; display: flex; gap: 16px; }
+  .chip { font-size: 22px; }
+</style>
+</head>
+<body>
+<div id="art">
+  <div class="layer">
+    <div class="title wordmark">
+      <span class="back">Cre<i class="swap" style="font-style: normal">p</i>pers</span>
+      <span class="front"><i class="green">Cre</i><i class="fuse swap">p</i><i class="green">pers</i></span>
+    </div>
+    <div class="tagline">Same hiss. Same boom.<br><b>Way better mood!</b></div>
+    <div class="chips"><span class="chip">Resource pack</span><span class="chip">1.19.2 &ndash; 26.4.1</span></div>
+  </div>
+</div>
+<script>
+  const {
+    C, px, vGradient, glow, draw, S, frame, heights, tree, twinkle, flower, cloud, meadow, confetti,
+    clock, sway, show, load,
+  } = PX;
+  const W = 200, H = 64, SCALE = 8, GROUND = 54, FRAMES = 72;
+  // Once per loop it remembers how it used to be: the p turns into an e and it frowns. It hisses, and then it gets over it.
+  const DROP = 34, GRUMPY = 38, BANG = 54;
+  const swaps = [...document.querySelectorAll('.swap')];
+
+  load().then(() => show(W, H, SCALE, (c) => {
+    const t = clock.at, grumpy = t >= GRUMPY && t < BANG, after = t - BANG;
+    // The letter that changes: the p drops away, the e pops up, and back.
+    const letter = t >= DROP && t < GRUMPY ? (t - DROP + 1) * 14 : t === GRUMPY ? -10 : t === BANG ? -26 : t === BANG + 1 ? -14 : t === BANG + 2 ? 6 : 0;
+    swaps.forEach((el) => {
+      el.textContent = grumpy ? 'e' : 'p';
+      el.style.transform = `translateY(${letter}px)`;
+      el.style.opacity = t === GRUMPY - 1 ? 0 : 1;
+    });
+    const shake = grumpy && t > 43 ? [0, 1, 0, -1][t % 4] : 0;
+
+    const inside = frame(c, W, H, 4, C.ink, null);
+    const inner = (x, y) => inside(x, y) && x > 0 && y > 0 && x < W - 1 && y < H - 1;
+    vGradient(c, 1, 1, W - 2, GROUND, [C.k1, C.k2, C.k2, C.k3, C.k4, C.k5]);
+
+    // The sun.
+    const sun = { x: 176, y: 15 };
+    glow(c, sun.x, sun.y, 23, [C.k3, C.k4, C.k5, C.goldLight], inner);
+    for (let y = -7; y < 7; y++) for (let x = -7; x < 7; x++) px(c, sun.x + x, sun.y + y, x > 4 || y > 4 ? C.gold : x < -5 || y < -5 ? C.white : C.goldLight);
+
+    // Clouds, a hint of a breeze.
+    const drift = (reach) => Math.round(reach * Math.sin(2 * Math.PI * t / FRAMES));
+    cloud(c, 4 + drift(3), 7, 24, inner);
+    cloud(c, 146 + drift(-3), 5, 20, inner);
+    cloud(c, 184 + drift(2), 24, 22, inner);
+    cloud(c, 52 + drift(-2), 33, 15, inner);
+
+    // Hills and trees.
+    const far = heights(W, 31, 41, 4, 2), near = heights(W, 12, 48, 2, 1);
+    for (let x = 1; x < W - 1; x++) for (let y = 34; y < GROUND; y++) {
+      if (y >= near[x]) px(c, x, y, y === near[x] ? C.hillLight : C.hill);
+      else if (y >= far[x]) px(c, x, y, y === far[x] ? C.hillFarLight : C.hillFar);
+    }
+    const oak = { trunk: C.wood, trunkDark: C.woodDark, leaf: C.grassDark, leafLight: C.grass, leafDark: C.grassDeep };
+    const wind = Math.round(0.7 * sway(1 / 3));
+    tree(c, 150, 53, 9, oak, 4, wind);
+    tree(c, 191, 55, 13, oak, 8, wind);
+    tree(c, 62, 51, 6, oak, 15, wind);
+
+    meadow(c, 1, W - 1, GROUND, H, inner, { seed: 6, dirt: 6 });
+
+    // Two friends out for a walk. They stop to look when it goes bang.
+    const startled = after >= 0 && after < 6 ? Math.round(3 * Math.sin(Math.PI * (after + 0.5) / 6)) : 0;
+    const walk = (from) => (t < BANG ? [0, 1, 0, -1][Math.floor((t + from) / 3) % 4] : 0);
+    const blink = (at) => t >= at && t < at + 3;
+    draw(c, S.crepper({ step: walk(0), blink: blink(16) }), 157, GROUND - 28 - startled);
+    draw(c, S.crepper({ step: walk(6), blink: blink(25) }), 175, GROUND - 25 - startled);
+
+    // The big one.
+    const hop = after >= 0 && after < 8 ? Math.round(6 * Math.sin(Math.PI * (after + 0.5) / 8)) : 0;
+    const nod = !grumpy && t < DROP ? Math.round(0.8 * sway()) : 0;
+    const flash = grumpy && t > 43 ? (Math.floor((t - 44) / 5) % 2 ? 0 : 0.6) : after >= 0 && after < 2 ? 0.75 : 0;
+    const big = S.bust({ s: 3, rows: 9, grumpy, flash, nod, blink: blink(9) || (t >= BANG + 9 && t < BANG + 12) });
+    draw(c, big, 14 + shake, 11 - hop);
+    // The grass in front of it.
+    for (let x = 12; x < 56; x++) for (let y = GROUND + 2; y < H - 1; y++) if (inner(x, y)) {
+      px(c, x, y, y === GROUND + 2 ? C.grassLight : (x * 7 + y * 5) % 11 === 0 ? C.grassDark : y > GROUND + 6 ? C.dirt : C.grass);
+    }
+    for (let x = 13; x < 56; x += 1) if ((x * 13) % 7 < 2) px(c, x, GROUND + 1, C.grassLight);
+    if (grumpy && t > 43) draw(c, S.bubble(3, S.hiss(Math.min(3, Math.floor((t - 41) / 3)))), 47, 5);
+    confetti(c, 32, 14, (after + 1) / 17, 40, (x, y) => inner(x, y) && (y < 12 - hop || x < 13 || x > 53));
+
+    // Flowers.
+    const lean = Math.round(0.8 * sway(1 / 3));
+    [[8, 58, 'red'], [60, 57, 'yellow'], [70, 60, 'white'], [96, 58, 'pink'], [131, 60, 'red'], [152, 59, 'yellow'], [171, 61, 'pink'], [194, 58, 'white'], [45, 62, 'pink'], [21, 61, 'yellow']]
+      .forEach(([x, y, kind]) => flower(c, x, y, kind, lean, inner));
+    twinkle(c, S.sparkle(), 6, 26, t, 1 / 3);
+    twinkle(c, S.sparkle(), 57, 20, t + 12, 1 / 3);
+
+    frame(c, W, H, 4, C.ink, null);
+  }, FRAMES));
+</script>
+</body>
+</html>

@@ -1,0 +1,105 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Creppers: section header</title>
+<link rel="stylesheet" href="lib/base.css">
+<script src="lib/pixel.js"></script>
+<style>
+  #art { width: 1600px; height: 160px; }
+  .title { position: absolute; left: 200px; top: 26px; }
+  .wordmark { font-size: 100px; --o: 6px; }
+</style>
+</head>
+<body>
+<div id="art">
+  <div class="layer">
+    <div class="title wordmark">
+      <span class="back"></span>
+      <span class="front"><i class="cream"></i></span>
+    </div>
+  </div>
+</div>
+<script>
+  const {
+    C, px, vGradient, glow, dither, draw, compose, glint, S, frame, rng, cloud, meadow, flower,
+    clock, sway, loop, during, show, load, param,
+  } = PX;
+  const W = 200, H = 20, SCALE = 8, GROUND = 14;
+  const title = param('title', 'Section');
+  const iconName = param('icon', 'star');
+  document.querySelector('.back').textContent = title;
+  document.querySelector('.front i').textContent = title;
+
+  Promise.all([document.fonts.ready, load()]).then(() => show(W, H, SCALE, (c) => {
+    const inside = frame(c, W, H, 3, C.ink, null);
+    vGradient(c, 0, 0, W, H, [C.k0, C.k1, C.k1, C.k2]);
+    const inner = (x, y) => inside(x, y) && x > 0 && y > 1 && x < W - 1 && y < H - 2;
+
+    // The meadow slides in from the right, below a brighter sky.
+    const start = Math.ceil((200 + document.querySelector('.title').offsetWidth) / SCALE) + 6;
+    const fade = (x) => Math.min(1, (x - start) / 34);
+    const shown = (x, y) => x >= start && inner(x, y) && dither(x, y, fade(x), false, true);
+    const seed = title.length * 13 + 7, rand = rng(seed);
+    for (let y = 2; y < H - 2; y++) for (let x = start; x < W - 1; x++) {
+      const f = (y - 2) / 13 * 2, i = Math.min(1, Math.floor(f));
+      if (shown(x, y)) px(c, x, y, dither(x, y, f - i, [C.k2, C.k3][i], [C.k3, C.k4][i]));
+    }
+    const breeze = Math.round(1.6 * sway());
+    cloud(c, start + 22 + Math.floor(rand() * 12) + breeze, 4, 17, shown);
+    cloud(c, W - 62 - Math.floor(rand() * 10) - breeze, 7, 13, shown);
+    cloud(c, W - 20 + breeze, 3, 16, shown);
+
+    // Two of them play peekaboo in the tall grass.
+    const first = W - 24, second = W - 46 - Math.floor(rand() * 8);
+    const duck = (from) => Math.round(11 * Math.sin(Math.PI * during(from, 0.34)));
+    const grass = (x, y) => inner(x, y) && y < H - 2;
+    draw(c, S.head({ blink: clock.at > 1 && clock.at < 4 }), first, 2 + duck(0.55));
+    const pair = second > start + 36;
+    if (pair) draw(c, S.head({ blink: clock.at > 18 && clock.at < 21 }), second, 3 + duck(0.2));
+    meadow(c, start, W - 1, GROUND, H - 2, (x, y) => grass(x, y) && shown(x, y), { seed });
+    for (let x = second - 3; x < W - 1; x++) if (x > start + 34 && (x * 11 + seed) % 5 < 2 && grass(x, GROUND - 1)) px(c, x, GROUND - 1, C.grass);
+    const kinds = ['red', 'yellow', 'pink', 'white'], lean = Math.round(0.7 * sway());
+    for (let x = start + 30; x < W - 4; x += 9 + Math.floor(rand() * 9)) {
+      // Not in front of a face
+      if ((x > first - 2 && x < first + 12) || (pair && x > second - 2 && x < second + 12)) continue;
+      flower(c, x, 15 + Math.floor(rand() * 3), kinds[Math.floor(rand() * 4)], lean, grass);
+    }
+
+    // Bevel: light from above on the top edge, shadow at the bottom.
+    for (let x = 2; x < W - 2; x++) { px(c, x, 1, C.k3); px(c, x, H - 2, C.kDark); }
+
+    // Icon slot on the left. Every icon moves a little.
+    const bob = Math.round(0.8 * sway());
+    const icons = {
+      crepper: () => S.head({ blink: clock.at > 12 && clock.at < 16 }),
+      star: () => {
+        // Twinkles in two corners.
+        const shine = sway(), dot = (color) => ({ w: 1, h: 1, data: [[color]] }), parts = [[S.star(), 2, 2]];
+        [[2, 3], [12, 11]].forEach(([x, y]) => {
+          if (shine > 0.75) [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([i, j]) => parts.push([dot(C.goldLight), x + i, y + j]));
+          if (shine > 0.3) parts.push([dot(C.white), x, y]);
+        });
+        return compose(15, 15, parts);
+      },
+      tag: () => glint(S.nameTag(), during(0.3, 0.5)),
+      calendar: () => S.calendar(loop() < 0.25 ? 8 : Math.floor((loop() - 0.4) * 24)),
+      question: () => S.question(),
+      hammer: () => S.hammer(),
+      bubble: () => S.bubble([3, 0, 1, 2][Math.floor(loop() * 4)]),
+      arrow: () => {
+        const a = S.arrow(), t = S.tray();
+        return compose(t.w, a.h + t.h - 2, [[t, 0, a.h - 2], [a, 1, bob]]);
+      },
+    };
+    const spr = icons[iconName]();
+    const slot = { x: 3, y: 1, w: 18, h: 18 };
+    glow(c, slot.x + slot.w / 2, slot.y + slot.h / 2, 11, [C.k2, C.k3], (x, y) => inside(x, y) && y > 1 && y < H - 2);
+    const down = { question: bob, crepper: bob, hammer: sway(2) > 0.6 ? 1 : 0 }[iconName] || 0;
+    draw(c, spr, slot.x + Math.floor((slot.w - spr.w) / 2), slot.y + Math.floor((slot.h - spr.h) / 2) + down);
+
+    frame(c, W, H, 3, C.ink, null);
+  }, 24));
+</script>
+</body>
+</html>

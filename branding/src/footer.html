@@ -1,0 +1,69 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Creppers: footer</title>
+<link rel="stylesheet" href="lib/base.css">
+<script src="lib/pixel.js"></script>
+<style>
+  #art { width: 1600px; height: 208px; }
+  .center { position: absolute; left: 0; width: 1600px; top: 20px; text-align: center; }
+  .wordmark { font-size: 100px; --o: 6px; }
+  .sub {
+    position: absolute; left: 0; width: 1600px; top: 128px; text-align: center;
+    font: 500 28px/1 'Pixelify Sans', sans-serif; color: var(--cream);
+    text-shadow: 0 4px 0 var(--ink), 4px 0 0 var(--ink), -4px 0 0 var(--ink), 0 -4px 0 var(--ink), 4px 4px 0 var(--ink), -4px 4px 0 var(--ink);
+  }
+  .sub b { color: var(--gold-light); font-weight: 500; }
+</style>
+</head>
+<body>
+<div id="art">
+  <div class="layer">
+    <div class="center"><div class="wordmark">
+      <span class="back">Have a blast!</span>
+      <span class="front"><i class="green">Have a</i> <i class="fuse">blast!</i></span>
+    </div></div>
+    <div class="sub">They certainly <b>will</b>.</div>
+  </div>
+</div>
+<script>
+  const { C, px, vGradient, glow, draw, S, frame, heights, cloud, meadow, flower, sparks, clock, sway, show, load } = PX;
+  const W = 200, H = 26, SCALE = 8, GROUND = 20;
+  load().then(() => show(W, H, SCALE, (c) => {
+    const inside = frame(c, W, H, 3, C.ink, null), t = clock.at;
+    const inner = (x, y) => inside(x, y) && x > 0 && y > 0 && x < W - 1 && y < H - 1;
+    vGradient(c, 0, 0, W, H, [C.k1, C.k2, C.k3, C.k4]);
+    const drift = Math.round(2 * sway(0.5));
+    cloud(c, 36 + drift, 4, 17, inner);
+    cloud(c, 146 - drift, 5, 19, inner);
+    cloud(c, -5 + drift, 9, 14, inner);
+    cloud(c, 186 - drift, 11, 18, inner);
+    const hills = heights(W, 17, 16, 2, 1);
+    for (let x = 1; x < W - 1; x++) for (let y = hills[x]; y < GROUND; y++) px(c, x, y, y === hills[x] ? C.hillLight : C.hill);
+    glow(c, 181, 5, 9 + 0.8 * sway(2), [C.k4, C.goldLight], inner);
+
+    // One on the left pops up out of the grass, its friend can't stop looking at the TNT.
+    const blink = (at) => t >= at && t < at + 3;
+    draw(c, S.bust({ s: 2, rows: 3, blink: blink(12) || blink(36), nod: Math.round(0.8 * sway()) }), 7, 2);
+    draw(c, S.head({ blink: blink(22) }), 39, 8 + Math.round(5 * Math.max(0, sway(0.5))));
+    draw(c, S.head({ blink: blink(30) }), 152, 8 + Math.round(0.8 * sway()));
+
+    // TNT with a fuse that keeps burning.
+    draw(c, S.tnt(), 171, 7);
+    [[179, 6], [179, 5], [180, 4]].forEach(([x, y]) => { px(c, x - 1, y, C.ink); px(c, x + 1, y, C.ink); px(c, x, y, '#e8dcb8'); });
+    const big = Math.floor(t / 2) % 2 === 0;
+    [[0, 0], [0, -1], [0, 1], [-1, 0], [1, 0], ...(big ? [[2, 0], [-2, 0]] : [[1, 1], [-1, -1], [1, -1], [-1, 1]])].forEach(([a, b]) => {
+      if (inner(181 + a, 3 + b)) px(c, 181 + a, 3 + b, !a && !b ? C.white : Math.abs(a) + Math.abs(b) > 1 ? C.flame : C.flameHot);
+    });
+    sparks(c, [[185, 4, C.flameHot], [188, 2, C.flame], [176, 4, C.ember]], 7, 0, 2, inner);
+
+    meadow(c, 1, W - 1, GROUND, H, inner, { seed: 14 });
+    const lean = Math.round(0.8 * sway(0.5));
+    [[4, 24, 'yellow'], [35, 24, 'red'], [58, 24, 'white'], [72, 25, 'pink'], [128, 25, 'yellow'], [144, 23, 'pink'], [167, 24, 'red'], [193, 24, 'white']]
+      .forEach(([x, y, kind]) => flower(c, x, y, kind, lean, inner));
+    frame(c, W, H, 3, C.ink, null);
+  }, 48));
+</script>
+</body>
+</html>

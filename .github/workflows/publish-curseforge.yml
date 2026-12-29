@@ -1,0 +1,118 @@
+name: publish-curseforge
+# Builds the resource pack for every Minecraft version and uploads the zips to CurseForge.
+# Start it by hand from the Actions tab. It needs:
+# - a repository secret CURSEFORGE_TOKEN with an API token from https://legacy.curseforge.com/account/api-tokens
+# - curseforge_project_id in pack.json
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Which file'
+        required: true
+        type: choice
+        default: all
+        # The IDs from pack.json
+        options:
+          - all
+          - '1.19.2'
+          - '1.19.3'
+          - '1.19.4'
+          - '1.20-26.3'
+          - '26.4'
+      release-type:
+        description: 'Release type'
+        required: true
+        type: choice
+        default: release
+        options:
+          - release
+          - beta
+          - alpha
+      dry-run:
+        description: 'Dry run: build and check everything, but upload nothing (works without a token)'
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-curseforge
+  cancel-in-progress: false
+
+env:
+  RELEASE_TYPE: ${{ inputs.release-type }}
+
+jobs:
+  # Nothing is uploaded unless every file builds and CurseForge knows every version
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      targets: ${{ steps.targets.outputs.targets }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+      - name: Check the settings
+        if: ${{ !inputs.dry-run }}
+        env:
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+        run: |
+          if [ -z "$CURSEFORGE_TOKEN" ]; then
+            echo "::error::Add a repository secret called CURSEFORGE_TOKEN with your CurseForge API token first."
+            exit 1
+          fi
+          if [ "$(jq -r '.curseforge_project_id // empty' pack.json)" = "" ]; then
+            echo "::error::Set curseforge_project_id in pack.json first."
+            exit 1
+          fi
+      - name: Pick the targets
+        id: targets
+        env:
+          TARGET: ${{ inputs.target }}
+        run: |
+          targets="$(jq -c --arg target "$TARGET" '[.targets[].id | select($target == "all" or . == $target)]' pack.json)"
+          if [ "$targets" = '[]' ]; then
+            echo "::error::pack.json has no target called $TARGET."
+            exit 1
+          fi
+          echo "targets=$targets" >> "$GITHUB_OUTPUT"
+      - name: Build
+        run: python3 tools/build.py
+      - name: Check the uploads
+        env:
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+          TARGETS: ${{ steps.targets.outputs.targets }}
+        run: jq -r '.[]' <<< "$TARGETS" | xargs python3 tools/publish.py --dry-run --release-type "$RELEASE_TYPE"
+      - name: Keep the zips
+        uses: actions/upload-artifact@v6
+        with:
+          name: creppers
+          path: build/*.zip
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: ${{ !inputs.dry-run }}
+    runs-on: ubuntu-latest
+    strategy:
+      # One upload each, so "Re-run failed jobs" never uploads a file twice. The newest version goes last, which puts it
+      # at the top of the files on CurseForge.
+      matrix:
+        target: ${{ fromJson(needs.build.outputs.targets) }}
+      fail-fast: false
+      max-parallel: 1
+    name: publish (${{ matrix.target }})
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+      - name: Download the zips
+        uses: actions/download-artifact@v7
+        with:
+          name: creppers
+          path: build
+      - name: Upload to CurseForge
+        env:
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+          TARGET: ${{ matrix.target }}
+        run: python3 tools/publish.py --release-type "$RELEASE_TYPE" "$TARGET"

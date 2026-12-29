@@ -1,0 +1,42 @@
+{
+  "name": "Creppers",
+  "author": "ISenseHostility",
+  "license": "MIT",
+  "version": "1.2",
+  "description": "§a§lcreppers\n§7by ISenseHostility",
+  "curseforge_project_id": 716191,
+  "targets": [
+    {
+      "id": "1.19.2",
+      "formats": [9, 9],
+      "minecraft": ["1.19.2"]
+    },
+    {
+      "id": "1.19.3",
+      "formats": [12, 12],
+      "minecraft": ["1.19.3"]
+    },
+    {
+      "id": "1.19.4",
+      "formats": [13, 13],
+      "minecraft": ["1.19.4"]
+    },
+    {
+      "id": "1.20-26.3",
+      "formats": [15, 97],
+      "minecraft": [
+        "1.20", "1.20.1", "1.20.2", "1.20.3", "1.20.4", "1.20.5", "1.20.6",
+        "1.21", "1.21.1", "1.21.2", "1.21.3", "1.21.4", "1.21.5", "1.21.6", "1.21.7", "1.21.8", "1.21.9", "1.21.10", "1.21.11",
+        "26.1", "26.1.1", "26.1.2", "26.2", "26.3"
+      ]
+    },
+    {
+      "id": "26.4",
+      "formats": [104, 104],
+      "minecraft": ["26.4", "26.4.1"],
+      "lang": {
+        "subtitles.entity.creeper.hurt": "Crepper is hurt"
+      }
+    }
+  ]
+}

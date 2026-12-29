@@ -1,0 +1,123 @@
+@font-face {
+  font-family: 'Jersey 10';
+  src: url('../fonts/Jersey10-Regular.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Silkscreen';
+  font-weight: 400;
+  src: url('../fonts/Silkscreen-Regular.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Silkscreen';
+  font-weight: 700;
+  src: url('../fonts/Silkscreen-Bold.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Pixelify Sans';
+  font-weight: 500;
+  src: url('../fonts/PixelifySans-Medium.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Pixelify Sans';
+  font-weight: 700;
+  src: url('../fonts/PixelifySans-Bold.woff2') format('woff2');
+}
+
+:root {
+  --ink: #0f2417;
+  --cream: #f7ffe9;
+  --cream-dim: #cfe8c4;
+  --green: #68d855;
+  --green-light: #b9f3a6;
+  --gold: #ffd24a;
+  --gold-light: #fff0a8;
+  --panel: #2f9130;
+  --panel-light: #68d855;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+/* Pixelify Sans joins "fi" into one glyph; the `font` shorthand would turn that back on. */
+* { font-variant-ligatures: none !important; font-feature-settings: 'liga' 0, 'clig' 0 !important; }
+
+html, body { background: transparent; }
+
+body {
+  display: inline-block;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+}
+
+#art { position: relative; display: inline-block; }
+#art canvas { display: block; }
+
+/* Text sits above the pixel canvas. */
+.layer { position: absolute; inset: 0; }
+
+/* Hard ink outline around small text, no blur, so it reads as pixel art. */
+.px-text {
+  text-shadow:
+    0 var(--s, 4px) 0 var(--ink), var(--s, 4px) 0 0 var(--ink),
+    calc(var(--s, 4px) * -1) 0 0 var(--ink), 0 calc(var(--s, 4px) * -1) 0 var(--ink),
+    var(--s, 4px) var(--s, 4px) 0 var(--ink), calc(var(--s, 4px) * -1) var(--s, 4px) 0 var(--ink),
+    0 calc(var(--s, 4px) * 2) 0 var(--ink);
+}
+
+/* ------------------------------------------------------------------ wordmark
+ * Two stacked copies of the text: the back one carries a hard ink outline and
+ * drop shadow, the front one carries the stepped (banded) pixel gradient. */
+.wordmark {
+  --o: 8px;
+  position: relative;
+  display: inline-block;
+  font-family: 'Jersey 10', sans-serif;
+  line-height: 1;
+  white-space: nowrap;
+}
+.wordmark > span { display: block; }
+.wordmark .back {
+  position: absolute;
+  inset: 0;
+  color: var(--ink);
+  text-shadow:
+    calc(var(--o) * -1) 0 0 var(--ink), var(--o) 0 0 var(--ink),
+    0 calc(var(--o) * -1) 0 var(--ink), 0 var(--o) 0 var(--ink),
+    calc(var(--o) * -1) calc(var(--o) * -1) 0 var(--ink), var(--o) calc(var(--o) * -1) 0 var(--ink),
+    calc(var(--o) * -1) var(--o) 0 var(--ink), var(--o) var(--o) 0 var(--ink),
+    0 calc(var(--o) * 2) 0 var(--ink), var(--o) calc(var(--o) * 2) 0 var(--ink),
+    calc(var(--o) * -1) calc(var(--o) * 2) 0 var(--ink),
+    0 calc(var(--o) * 3) 0 var(--ink), var(--o) calc(var(--o) * 3) 0 var(--ink),
+    calc(var(--o) * -1) calc(var(--o) * 3) 0 var(--ink);
+}
+.wordmark .front { position: relative; }
+.wordmark .front i {
+  font-style: normal;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+/* Cream, for plain headings. */
+.wordmark .cream {
+  background-image: linear-gradient(180deg, #ffffff 0 34%, #f7ffe9 34% 68%, #cfe8c4 68%);
+}
+/* Crepper green. */
+.wordmark .green {
+  background-image: linear-gradient(180deg, #d2f7c4 0 34%, #7fe26b 34% 68%, #45b83b 68%);
+}
+/* A lit fuse: the letter that isn't supposed to be there. */
+.wordmark .fuse {
+  background-image: linear-gradient(180deg, #fff4c8 0 34%, #ffcb4d 34% 68%, #ff8a2b 68%);
+}
+
+/* --------------------------------------------------------------------- chips */
+.chip {
+  display: inline-block;
+  font-family: 'Silkscreen', monospace;
+  font-weight: 700;
+  color: var(--cream);
+  background: var(--panel);
+  border: 4px solid var(--ink);
+  box-shadow: inset 0 4px 0 var(--panel-light), 0 4px 0 var(--ink);
+  padding: 6px 16px 8px;
+  letter-spacing: 1px;
+}

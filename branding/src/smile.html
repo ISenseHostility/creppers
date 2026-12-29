@@ -1,0 +1,80 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Creppers: before and after</title>
+<link rel="stylesheet" href="lib/base.css">
+<script src="lib/pixel.js"></script>
+<style>
+  #art { width: 1600px; height: 416px; }
+  .text { position: absolute; top: 96px; white-space: nowrap; }
+  .text h2 {
+    font: 104px/1 'Jersey 10', sans-serif; color: var(--cream-dim);
+    text-shadow: 0 6px 0 var(--ink), 6px 0 0 var(--ink), -6px 0 0 var(--ink), 0 -6px 0 var(--ink), 6px 6px 0 var(--ink), -6px 6px 0 var(--ink), 0 12px 0 var(--ink);
+  }
+  .text p {
+    font: 500 30px/1.35 'Pixelify Sans', sans-serif; color: var(--cream); margin-top: 14px;
+    text-shadow: 0 4px 0 var(--ink), 4px 0 0 var(--ink), -4px 0 0 var(--ink), 0 -4px 0 var(--ink), 4px 4px 0 var(--ink), -4px 4px 0 var(--ink);
+  }
+  .text p b { font-weight: 500; }
+  .before { left: 400px; }
+  .after { left: 1212px; }
+  .after h2 { color: #7fe26b; }
+  .after h2 b { color: #ffcb4d; font-weight: 400; }
+  .after p b { color: var(--gold-light); }
+</style>
+</head>
+<body>
+<div id="art"><div class="layer">
+  <div class="text before"><h2>Creeper</h2><p>Frowns.<br>Hisses.<br>Explodes.</p></div>
+  <div class="text after"><h2>Cre<b>p</b>per</h2><p><b>Smiles.</b><br>Hisses.<br>Explodes.</p></div>
+</div></div>
+<script>
+  // What it looks like without the pack, and with it.
+  const { C, px, vGradient, draw, S, frame, cloud, meadow, flower, twinkle, clock, sway, during, show, load } = PX;
+  const SCALE = 8, W = 200, H = 52;
+  load().then(() => show(W, H, SCALE, (c) => {
+    vGradient(c, 0, 0, W, H, [C.g2, C.g2, C.g1]);
+    frame(c, W, H, 4, C.ink, null);
+    for (let x = 3; x < W - 3; x++) { px(c, x, 1, C.g4); px(c, x, H - 2, C.g0); }
+
+    // A window with one of them in it. The weather suits the mood.
+    const pane = (x0, happy) => {
+      const w = 42, y0 = 4, h = H - 8, inner = (x, y) => x > x0 && y > y0 && x < x0 + w - 1 && y < y0 + h - 1;
+      for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) if (!inner(x, y)) px(c, x, y, C.ink);
+      vGradient(c, x0 + 1, y0 + 1, w - 2, h - 2, happy ? [C.k2, C.k3, C.k4, C.k5] : ['#3c4a58', '#566674', '#74848e', '#93a2a8']);
+      const drift = Math.round(1.6 * sway(0.5));
+      if (happy) { cloud(c, x0 + 2 + drift, y0 + 5, 14, inner); cloud(c, x0 + 28 - drift, y0 + 14, 17, inner); } else {
+        [[-3, 3, 24], [18, 6, 26], [4, 10, 15]].forEach(([x, y, n], i) => {
+          for (let j = 0; j < 4; j++) for (let k = j ? 0 : 3; k < n - (j ? 0 : 5); k++) if (inner(x0 + x + k + (i % 2 ? drift : -drift), y0 + y + j)) px(c, x0 + x + k + (i % 2 ? drift : -drift), y0 + y + j, j === 3 ? '#2f3a46' : '#46535f');
+        });
+        // Rain, of course.
+        for (let k = 0; k < 16; k++) {
+          const x = x0 + 2 + (k * 17) % (w - 4), y = y0 + 12 + ((k * 23 + clock.at * 3) % 36);
+          for (let j = 0; j < 2; j++) if (inner(x, y + j)) px(c, x, y + j, '#a9c4d8');
+        }
+      }
+      const t = clock.at, nod = happy ? Math.round(0.8 * sway()) : 0;
+      const hop = happy ? Math.round(3 * Math.sin(Math.PI * during(0.62, 0.14))) : 0;
+      const blink = happy && ((t > 10 && t < 14) || (t > 40 && t < 43));
+      const who = S.bust({ s: 2, rows: 12, grumpy: !happy, blink, nod });
+      const y1 = y0 + 14 - hop;
+      for (let j = 0; j < who.h; j++) for (let i = 0; i < who.w; i++) if (who.data[j][i] && inner(x0 + 8 + i, y1 + j)) px(c, x0 + 8 + i, y1 + j, who.data[j][i]);
+      meadow(c, x0 + 1, x0 + w - 1, y0 + h - 5, y0 + h - 1, inner, { seed: happy ? 5 : 8 });
+      if (happy) {
+        const lean = Math.round(0.7 * sway(0.5));
+        flower(c, x0 + 5, y0 + h - 2, 'red', lean, inner);
+        flower(c, x0 + 35, y0 + h - 3, 'yellow', lean, inner);
+        flower(c, x0 + 27, y0 + h - 1, 'pink', lean, inner);
+        twinkle(c, S.sparkle(), x0 + 33, y0 + 5, t);
+      }
+    };
+    pane(4, false);
+    pane(105, true);
+    // From one to the other.
+    draw(c, S.next(), 88 + Math.round(1.4 * sway()), 20);
+    frame(c, W, H, 4, C.ink, null);
+  }, 48));
+</script>
+</body>
+</html>

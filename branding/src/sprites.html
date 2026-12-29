@@ -1,0 +1,29 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Creppers: sprite sheet</title>
+<link rel="stylesheet" href="lib/base.css">
+<script src="lib/pixel.js"></script>
+<style>
+  #art { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-end; padding: 24px; width: 1600px; background: #3b8bcb; }
+</style>
+</head>
+<body>
+<div id="art"></div>
+<script>
+  // Every hand-made sprite at 8x, plus the icon: a quick way to review the art (not published).
+  const { S, spriteCanvas, icon, scaled, load, ready } = PX;
+  load().then(() => {
+    const art = document.getElementById('art');
+    [
+      S.bust({ s: 3 }), S.bust({ s: 3, grumpy: true }), S.crepper({ s: 2 }), S.crepper(), S.crepper({ step: 1 }), S.head(), S.head({ blink: true }),
+      S.face(), S.star(), S.sparkle(), S.arrow(), S.tray(), S.next(), S.calendar(), S.question(), S.bubble(), S.bubble(3, S.hiss()),
+      S.hammer(), S.nameTag(), S.tnt(), S.heart(), S.egg(), S.banner(), S.firework(0.5),
+    ].forEach((s) => art.appendChild(spriteCanvas(s, 8)));
+    art.appendChild(scaled(icon(), 8));
+    ready();
+  });
+</script>
+</body>
+</html>

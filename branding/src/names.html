@@ -1,0 +1,74 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Creppers: new names</title>
+<link rel="stylesheet" href="lib/base.css">
+<script src="lib/pixel.js"></script>
+<style>
+  #art { width: 1600px; height: 400px; }
+  .card { position: absolute; top: 0; height: 400px; text-align: center; }
+  .card b {
+    position: absolute; left: 0; right: 0; top: 232px;
+    font: 52px/0.86 'Jersey 10', sans-serif; color: var(--cream);
+    text-shadow: 0 6px 0 var(--ink), 4px 0 0 var(--ink), -4px 0 0 var(--ink), 0 -4px 0 var(--ink), 4px 6px 0 var(--ink), -4px 6px 0 var(--ink);
+  }
+  .card b i { font-style: normal; color: var(--gold); }
+  .card span {
+    position: absolute; left: 8px; right: 8px; top: 340px;
+    font: 700 16px/1.2 'Silkscreen', monospace; letter-spacing: 1px; color: var(--green-light);
+    text-shadow: 0 3px 0 var(--ink);
+  }
+</style>
+</head>
+<body>
+<div id="art"><div class="layer" id="cards"></div></div>
+<script>
+  const { C, px, vGradient, glow, draw, compose, S, frame, sway, loop, clock, show, load } = PX;
+  const W = 200, H = 50, SCALE = 8;
+  const p = '<i>p</i>';
+  // Everything in the game that has its name in it.
+  const cards = [
+    { icon: () => S.head({ s: 2, blink: clock.at > 8 && clock.at < 12 }), name: `Cre${p}per<br>Head`, label: 'Mob head' },
+    { icon: () => {
+      // Wobbles, as if it's about to hatch
+      const tilt = loop() > 0.4 && loop() < 0.8 ? [0, 1, 0, -1][Math.floor(clock.at / 2) % 4] : 0;
+      return compose(20, 18, [[S.egg(), 1 + tilt, 0]]);
+    }, name: `Cre${p}per<br>Spawn Egg`, label: 'Spawn egg' },
+    { icon: () => S.banner(Math.round(sway(0.5))), name: `Cre${p}per<br>Charge`, label: '16 banner colors' },
+    { icon: () => S.firework(loop(1, 0.45)), name: `Cre${p}per-<br>shaped`, label: 'Firework star' },
+    { icon: () => S.bubble(3, S.hiss(3 - Math.floor(loop(2) * 4) % 4)), name: `Cre${p}per<br>hisses`, label: 'Subtitles' },
+  ];
+
+  const cw = 37, gap = 2, x0 = 4;
+  load().then(() => {
+    show(W, H, SCALE, (c) => {
+      vGradient(c, 0, 0, W, H, [C.k1, C.k1, C.k0]);
+      frame(c, W, H, 4, C.ink, null);
+      for (let x = 3; x < W - 3; x++) { px(c, x, 1, C.k3); px(c, x, H - 2, C.kDark); }
+      cards.forEach((card, i) => {
+        const x = x0 + i * (cw + gap), y = 3, h = H - 6;
+        // A raised panel with a lighter top edge.
+        for (let j = 0; j < h; j++) for (let k = 0; k < cw; k++) {
+          const edge = j === 0 || j === h - 1 || k === 0 || k === cw - 1;
+          if ((j === 0 || j === h - 1) && (k === 0 || k === cw - 1)) continue;
+          px(c, x + k, y + j, edge ? C.ink : j === 1 ? C.g4 : j === h - 2 ? C.g0 : j < 24 ? C.g2 : C.g1);
+        }
+        glow(c, x + cw / 2, y + 13, 14, [C.g3, C.g4, C.g5], (gx, gy) => gx > x && gx < x + cw - 1 && gy > y + 1 && gy < y + 24);
+        const spr = card.icon();
+        draw(c, spr, x + Math.floor((cw - spr.w) / 2), y + 13 - Math.floor(spr.h / 2));
+      });
+      frame(c, W, H, 4, C.ink, null);
+    }, 48);
+    cards.forEach((card, i) => {
+      const el = document.createElement('div');
+      el.className = 'card';
+      el.style.left = (x0 + i * (cw + gap)) * SCALE + 'px';
+      el.style.width = cw * SCALE + 'px';
+      el.innerHTML = `<b>${card.name}</b><span>${card.label}</span>`;
+      document.getElementById('cards').append(el);
+    });
+  });
+</script>
+</body>
+</html>
